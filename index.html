@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <!-- 强化移动端视口适配，兼容刘海屏 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <!-- 微信X5内核兼容 -->
+    <meta name="x5-video-player-type" content="h5">
+    <meta name="x5-video-player-fullscreen" content="false">
+    <meta name="x5-orientation" content="portrait">
+    <title>跨年倒计时（手机版）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #0c1a2b;
+            color: #fff;
+            min-height: 100vh;
+            overflow: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        /* 首次交互引导层（必须！解决自动播放限制） */
+        #init-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        #init-btn {
+            padding: 15px 40px;
+            background: #ffde00;
+            color: #c00;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 20px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255,222,0,0.8);
+        }
+        .init-tip {
+            font-size: 20px;
+            color: #ffde00;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        /* 倒计时容器（简化样式，确保手机可见） */
+        #countdown-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(12,10,26,0.6);
+            z-index: 9999;
+            transition: opacity 1s ease;
+        }
+        .countdown-title {
+            font-size: 40px;
+            color: #ffde00;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #ffde00;
+        }
+        #flipClock {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        .flip-digit {
+            font-size: 80px;
+            font-weight: bold;
+            color: #ffde00;
+            text-shadow: 0 0 10px #ff9900;
+        }
+        .real-time-clock {
+            font-size: 16px;
+            color: #ffde00;
+            position: absolute;
+            bottom: 30px;
+        }
+        
+        /* 大门容器（简化3D为2D动画，兼容所有手机） */
+        #gate-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        .gate {
+            width: 80%;
+            height: 60%;
+            position: relative;
+            display: flex;
+        }
+        .gate-door {
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(to right, #8b0000, #c00);
+            border: 3px solid #ffd700;
+            transition: transform 1.5s ease;
+        }
+        .gate-left {
+            transform: translateX(0);
+        }
+        .gate-right {
+            transform: translateX(0);
+        }
+        .gate.open .gate-left {
+            transform: translateX(-100%);
+        }
+        .gate.open .gate-right {
+            transform: translateX(100%);
+        }
+        .fu-character {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px;
+            color: #ffde00;
+            font-weight: bold;
+        }
+        
+        /* 烟花视频容器（手机优先） */
+        #firework-video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        #firework-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        /* 音量控制（手机可见） */
+        #audio-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.7);
+            color: #ffde00;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            border: 2px solid #ffd700;
+        }
+        
+        /* 简化雪花（降低性能消耗） */
+        .snowflake {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.7;
+            z-index: 2;
+            pointer-events: none;
+            animation: snowfall 10s linear infinite;
+        }
+        @keyframes snowfall {
+            0% { transform: translateY(-10px) rotate(0deg); }
+            100% { transform: translateY(100vh) rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 核心：首次交互引导层（手机必须） -->
+    <div id="init-layer">
+        <div class="init-tip">点击下方按钮开始跨年倒计时</div>
+        <button id="init-btn">开始</button>
+    </div>
+
+    <!-- 音量控制 -->
+    <div id="audio-control">🔊</div>
+    
+    <!-- 倒计时容器 -->
+    <div id="countdown-container" style="display: none;">
+        <h1 class="countdown-title">跨年倒计时</h1>
+        <div id="flipClock">
+            <div class="flip-digit" id="digit1">1</div>
+            <div class="flip-digit" id="digit2">0</div>
+        </div>
+        <div class="real-time-clock" id="realTimeClock">2025年01月01日 00:00:00</div>
+    </div>
+    
+    <!-- 大门容器 -->
+    <div id="gate-container">
+        <div class="gate" id="gate">
+            <div class="gate-door gate-left"></div>
+            <div class="gate-door gate-right"></div>
+            <div class="fu-character">福</div>
+        </div>
+    </div>
+    
+    <!-- 烟花视频（手机兼容属性拉满） -->
+    <div id="firework-video-container">
+        <video id="firework-video" muted loop playsinline autoplay webkit-playsinline x5-playsinline>
+            <source src="./video01.mp4" type="video/mp4">
+        </video>
+        <div id="snow-container"></div>
+    </div>
+
+    <!-- 背景音乐 -->
+    <audio id="background-music" loop preload="auto">
+        <source src="./audio01.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // 核心变量
+        let isInitiated = false;
+        let isMusicPlaying = false;
+        const initLayer = document.getElementById('init-layer');
+        const initBtn = document.getElementById('init-btn');
+        const countdownContainer = document.getElementById('countdown-container');
+        const fireworkVideo = document.getElementById('firework-video');
+        const backgroundMusic = document.getElementById('background-music');
+        const audioControl = document.getElementById('audio-control');
+        
+        // 1. 首次点击初始化（解决手机自动播放限制）
+        initBtn.addEventListener('click', function() {
+            if (isInitiated) return;
+            isInitiated = true;
+            
+            // 隐藏引导层，显示倒计时
+            initLayer.style.display = 'none';
+            countdownContainer.style.display = 'flex';
+            
+            // 强制播放视频（手机端必做）
+            fireworkVideo.load();
+            fireworkVideo.play().catch(e => {
+                alert('视频加载失败，请检查文件路径：./video01.mp4');
+            });
+            
+            // 尝试播放音乐（用户交互后可播放）
+            backgroundMusic.load();
+            backgroundMusic.play().then(() => {
+                isMusicPlaying = true;
+                audioControl.textContent = '🔊';
+            }).catch(e => {
+                alert('音乐需要手动点击右下角喇叭播放');
+            });
+            
+            // 创建雪花（简化数量，避免卡顿）
+            createSnowflakes();
+            // 启动倒计时
+            startCountdown();
+            // 更新实时时钟
+            setInterval(updateRealTimeClock, 1000);
+            updateRealTimeClock();
+        });
+        
+        // 2. 音量控制（手机兜底）
+        audioControl.addEventListener('click', function() {
+            if (!isInitiated) return;
+            if (backgroundMusic.paused) {
+                backgroundMusic.play();
+                isMusicPlaying = true;
+                audioControl.textContent = '🔊';
+            } else {
+                backgroundMusic.pause();
+                isMusicPlaying = false;
+                audioControl.textContent = '🔇';
+            }
+        });
+        
+        // 3. 实时时钟
+        function updateRealTimeClock() {
+            const now = new Date();
+            const timeStr = `${now.getFullYear()}年${String(now.getMonth()+1).padStart(2,0)}月${String(now.getDate()).padStart(2,0)}日 ${String(now.getHours()).padStart(2,0)}:${String(now.getMinutes()).padStart(2,0)}:${String(now.getSeconds()).padStart(2,0)}`;
+            document.getElementById('realTimeClock').textContent = timeStr;
+        }
+        
+        // 4. 倒计时逻辑（简化）
+        function startCountdown() {
+            let countdown = 10;
+            const digit1 = document.getElementById('digit1');
+            const digit2 = document.getElementById('digit2');
+            
+            const timer = setInterval(() => {
+                if (countdown <= 0) {
+                    clearInterval(timer);
+                    // 隐藏倒计时，显示大门
+                    countdownContainer.style.opacity = 0;
+                    setTimeout(() => {
+                        countdownContainer.style.display = 'none';
+                        document.getElementById('gate-container').style.display = 'flex';
+                        // 开门动画
+                        setTimeout(() => {
+                            document.getElementById('gate').classList.add('open');
+                        }, 500);
+                    }, 1000);
+                    return;
+                }
+                // 更新数字
+                digit1.textContent = Math.floor(countdown / 10);
+                digit2.textContent = countdown % 10;
+                countdown--;
+            }, 1000);
+        }
+        
+        // 5. 简化雪花（手机性能友好）
+        function createSnowflakes() {
+            const snowContainer = document.getElementById('snow-container');
+            // 手机端只创建30个雪花（原60个）
+            for (let i = 0; i < 30; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.className = 'snowflake';
+                snowflake.style.left = `${Math.random() * 100}%`;
+                snowflake.style.animationDelay = `${Math.random() * 5}s`;
+                snowContainer.appendChild(snowflake);
+            }
+        }
+    </script>
+</body>
+</html>
