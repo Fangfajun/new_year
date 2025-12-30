@@ -2,14 +2,11 @@
 <html lang="zh">
 <head>
     <meta charset="UTF-8">
-    <!-- 强化移动端视口适配，兼容刘海屏 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <!-- 微信X5内核兼容 -->
-    <meta name="x5-video-player-type" content="h5">
-    <meta name="x5-video-player-fullscreen" content="false">
-    <meta name="x5-orientation" content="portrait">
-    <title>跨年倒计时（手机版）</title>
+    <title>春节倒计时+烟花视频</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Orbitron:wght@500&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -19,49 +16,24 @@
         }
         
         body {
-            font-family: 'Microsoft YaHei', sans-serif;
-            background: #0c1a2b;
+            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
+            background: linear-gradient(to bottom, #0c1a2b 0%, #1a3a5f 100%);
             color: #fff;
             min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
             overflow: hidden;
+            perspective: 1500px;
+            transform-style: preserve-3d;
+            touch-action: manipulation;
             -webkit-user-select: none;
             user-select: none;
         }
         
-        /* 首次交互引导层（必须！解决自动播放限制） */
-        #init-layer {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.8);
-            z-index: 99999;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
-        #init-btn {
-            padding: 15px 40px;
-            background: #ffde00;
-            color: #c00;
-            border: none;
-            border-radius: 50px;
-            font-size: 18px;
-            font-weight: bold;
-            margin-top: 20px;
-            cursor: pointer;
-            box-shadow: 0 0 20px rgba(255,222,0,0.8);
-        }
-        .init-tip {
-            font-size: 20px;
-            color: #ffde00;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        
-        /* 倒计时容器（简化样式，确保手机可见） */
+        /* 倒计时容器 */
         #countdown-container {
             position: fixed;
             top: 0;
@@ -72,82 +44,445 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            background: rgba(12,10,26,0.6);
+            background: linear-gradient(135deg, rgba(12, 10, 26, 0.85), rgba(26, 26, 46, 0.85));
             z-index: 9999;
-            transition: opacity 1s ease;
+            transition: opacity 1s ease, visibility 1s ease;
         }
+        
         .countdown-title {
-            font-size: 40px;
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: clamp(2rem, 8vw, 4rem);
             color: #ffde00;
-            margin-bottom: 20px;
-            text-shadow: 0 0 10px #ffde00;
+            margin-bottom: clamp(15px, 3vh, 30px);
+            text-align: center;
+            text-shadow: 0 0 15px rgba(255, 222, 0, 0.7);
         }
+        
+        .countdown-subtitle {
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            color: #ffd700;
+            margin-bottom: clamp(25px, 5vh, 50px);
+            text-align: center;
+            padding: 0 20px;
+        }
+        
+        /* 翻页数字容器 */
         #flipClock {
             display: flex;
-            gap: 10px;
-            margin-bottom: 30px;
-        }
-        .flip-digit {
-            font-size: 80px;
-            font-weight: bold;
-            color: #ffde00;
-            text-shadow: 0 0 10px #ff9900;
-        }
-        .real-time-clock {
-            font-size: 16px;
-            color: #ffde00;
-            position: absolute;
-            bottom: 30px;
-        }
-        
-        /* 大门容器（简化3D为2D动画，兼容所有手机） */
-        #gate-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: none;
+            gap: 0.2em;
             justify-content: center;
             align-items: center;
-            z-index: 10;
-        }
-        .gate {
-            width: 80%;
-            height: 60%;
-            position: relative;
-            display: flex;
-        }
-        .gate-door {
-            width: 50%;
-            height: 100%;
-            background: linear-gradient(to right, #8b0000, #c00);
-            border: 3px solid #ffd700;
-            transition: transform 1.5s ease;
-        }
-        .gate-left {
-            transform: translateX(0);
-        }
-        .gate-right {
-            transform: translateX(0);
-        }
-        .gate.open .gate-left {
-            transform: translateX(-100%);
-        }
-        .gate.open .gate-right {
-            transform: translateX(100%);
-        }
-        .fu-character {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 60px;
-            color: #ffde00;
-            font-weight: bold;
+            min-height: 16vw;
+            margin-bottom: clamp(25px, 5vh, 50px);
         }
         
-        /* 烟花视频容器（手机优先） */
+        .flip-digit {
+            width: 1.2em;
+            height: 1.6em;
+            position: relative;
+            font-size: clamp(8vw, 16vw, 120px);
+            font-weight: bold;
+            line-height: 1;
+            font-family: 'Orbitron', monospace;
+        }
+        
+        .flip-panel {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(26, 26, 26, 0.9);
+            color: #ffde00;
+            border: 2px solid rgba(255, 222, 0, 0.3);
+            border-radius: 8px;
+            text-shadow: 0 0 10px rgba(255, 222, 0, 0.8);
+            transition: color 0.5s ease;
+        }
+        
+        .flip-panel.changing {
+            color: #ff9900;
+            text-shadow: 0 0 15px rgba(255, 153, 0, 0.9);
+        }
+        
+        /* 实时时钟 */
+        .real-time-clock {
+            position: absolute;
+            bottom: clamp(15px, 3vh, 30px);
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: clamp(1rem, 4vw, 1.8rem);
+            color: #ffde00;
+            font-family: 'Orbitron', monospace;
+            z-index: 101;
+            padding: clamp(5px, 1vh, 10px);
+            background: rgba(0, 0, 0, 0.3);
+            border-top: 1px solid rgba(255, 222, 0, 0.3);
+            text-shadow: 0 0 8px rgba(255, 222, 0, 0.7);
+        }
+        
+        /* 大门容器 */
+        #gate-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1s ease, visibility 1s ease;
+            padding: clamp(10px, 2vh, 20px);
+            min-height: 100vh;
+            z-index: 10;
+            transform-style: preserve-3d;
+        }
+        
+        .gate-main-container {
+            position: relative;
+            width: 100%;
+            max-width: min(800px, 95vw);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform-style: preserve-3d;
+            transform-origin: center center;
+            transition: transform 3.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), 
+                        opacity 3s ease;
+            will-change: transform, opacity;
+        }
+        
+        .gate-main-container.camera-fly-in {
+            transform: translateZ(800px) scale(1.5);
+            opacity: 0;
+        }
+        
+        /* 灯笼装饰 */
+        .lanterns {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: min(800px, 90vw);
+            margin-bottom: clamp(10px, 2vh, 20px);
+            padding: 0 clamp(10px, 2vw, 15px);
+        }
+        
+        .lantern {
+            width: clamp(40px, 10vw, 70px);
+            height: clamp(60px, 15vw, 100px);
+            background: linear-gradient(to bottom, #c00 0%, #f00 50%, #c00 100%);
+            border-radius: 50%;
+            position: relative;
+            animation: lanternSwing 3s infinite ease-in-out;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+        
+        .lantern:before, .lantern:after {
+            content: '';
+            position: absolute;
+            background: #ffde00;
+            border-radius: 4px;
+        }
+        
+        .lantern:before {
+            width: clamp(40px, 10vw, 80px);
+            height: clamp(8px, 1.5vw, 12px);
+            top: -clamp(8px, 1.5vw, 12px);
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .lantern:after {
+            width: clamp(15px, 3vw, 25px);
+            height: clamp(15px, 3vw, 25px);
+            bottom: -clamp(15px, 3vw, 25px);
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .lantern-left {
+            animation-delay: 0.5s;
+        }
+        
+        .lantern-right {
+            animation-delay: 1s;
+        }
+        
+        /* 大门内部容器 */
+        .gate-container-inner {
+            position: relative;
+            width: 100%;
+            max-width: min(800px, 90vw);
+            height: clamp(300px, 65vh, 520px);
+            perspective: 1000px;
+            margin-top: clamp(5px, 0.5vh, 10px);
+            transform-style: preserve-3d;
+        }
+        
+        .gate {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            transform-style: preserve-3d;
+        }
+        
+        /* 门扇样式 */
+        .gate-door {
+            position: absolute;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(20deg, #8b0000 0%, #c00 30%, #f00 70%, #8b0000 100%);
+            border: clamp(6px, 1.2vw, 12px) solid #ffd700;
+            box-shadow: 
+                inset 0 0 40px rgba(0, 0, 0, 0.8),
+                0 0 30px rgba(0, 0, 0, 0.7);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+        }
+        
+        .gate-left {
+            left: 0;
+            border-right: clamp(3px, 0.6vw, 6px) solid #b8860b;
+            transform-origin: left center;
+            transition: transform 2.5s cubic-bezier(0.68, -0.3, 0.27, 1.3);
+            transform: rotateY(0);
+        }
+        
+        .gate-right {
+            right: 0;
+            border-left: clamp(3px, 0.6vw, 6px) solid #b8860b;
+            transform-origin: right center;
+            transition: transform 2.5s cubic-bezier(0.68, -0.3, 0.27, 1.3);
+            transform: rotateY(0);
+        }
+        
+        .gate.open .gate-left {
+            transform: rotateY(105deg);
+        }
+        
+        .gate.open .gate-right {
+            transform: rotateY(-105deg);
+        }
+        
+        .gate-interior {
+            display: none !important;
+        }
+        
+        /* 门扇装饰 */
+        .door-pattern {
+            position: absolute;
+            width: 90%;
+            height: 90%;
+            border: clamp(3px, 0.6vw, 6px) double #ffd700;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.7);
+        }
+        
+        /* 门钉 */
+        .door-nail {
+            position: absolute;
+            width: clamp(12px, 2.5vw, 24px);
+            height: clamp(12px, 2.5vw, 24px);
+            background: radial-gradient(circle, #ffd700 0%, #b8860b 100%);
+            border-radius: 50%;
+            border: clamp(1.5px, 0.3vw, 3px) solid #8b4513;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+            z-index: 3;
+        }
+        
+        /* 福字 */
+        .fu-character {
+            position: absolute;
+            width: clamp(80px, 20vw, 160px);
+            height: clamp(80px, 20vw, 160px);
+            background: #ffde00;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+            border: clamp(2px, 0.4vw, 4px) solid #c00;
+        }
+        
+        .fu-character span {
+            font-size: clamp(3rem, 12vw, 7rem);
+            color: #c00;
+            font-weight: bold;
+            font-family: '楷体', 'KaiTi', serif;
+        }
+        
+        /* 春联 */
+        .spring-couplet {
+            position: absolute;
+            z-index: 4;
+        }
+        
+        .couplet-horizontal {
+            width: clamp(160px, 45vw, 320px);
+            height: clamp(35px, 9vh, 70px);
+            background: linear-gradient(to bottom, #c00 0%, #8b0000 100%);
+            border: clamp(2px, 0.4vw, 4px) solid #ffd700;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            top: clamp(-40px, -10vh, -85px);
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(1rem, 4vw, 2.2rem);
+            color: #ffd700;
+            font-weight: bold;
+            box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.5);
+            padding: 0 clamp(10px, 2vw, 20px);
+            border-radius: 8px;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            text-align: center;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        
+        .gate-container-inner.show-couplets .couplet-horizontal {
+            opacity: 1;
+        }
+        
+        .couplet-horizontal .couplet-line {
+            writing-mode: horizontal-tb;
+            text-orientation: mixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            letter-spacing: 0.1em;
+        }
+        
+        .couplet-left, .couplet-right {
+            width: clamp(45px, 12vw, 90px);
+            height: clamp(225px, 70vh, 450px);
+            background: linear-gradient(to bottom, #c00 0%, #8b4513 100%);
+            border: clamp(2px, 0.4vw, 4px) solid #ffd700;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: clamp(0.9rem, 2.5vw, 1.8rem);
+            color: #ffd700;
+            font-weight: bold;
+            box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.5);
+            padding: clamp(8px, 1.5vh, 15px) 0;
+            border-radius: 8px;
+            opacity: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .couplet-left {
+            left: clamp(-60px, -12vw, -120px);
+            transition: opacity 0.8s ease 0.3s;
+        }
+        
+        .couplet-right {
+            right: clamp(-60px, -12vw, -120px);
+            transition: opacity 0.8s ease 0.5s;
+        }
+        
+        .gate-container-inner.show-couplets .couplet-left,
+        .gate-container-inner.show-couplets .couplet-right {
+            opacity: 1;
+        }
+        
+        .couplet-line {
+            text-align: center;
+            line-height: 1.5;
+            letter-spacing: 1px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            margin: clamp(3px, 0.5vh, 5px) 0;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            height: auto;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .couplet-character {
+            display: block;
+            margin: clamp(1px, 0.1vh, 2px) 0;
+            text-align: center;
+            line-height: 1;
+        }
+        
+        .door-knocker {
+            display: none;
+        }
+        
+        /* 节日灯光 */
+        .festival-lights {
+            position: absolute;
+            width: 100%;
+            height: clamp(12px, 3.5vh, 25px);
+            top: clamp(-6px, -1.5vh, -12px);
+            left: 0;
+            display: flex;
+            justify-content: space-around;
+            z-index: 5;
+        }
+        
+        .light {
+            width: clamp(9px, 2.2vw, 18px);
+            height: clamp(9px, 2.2vw, 18px);
+            border-radius: 50%;
+            animation: lightGlow 2s infinite alternate;
+            opacity: 0;
+        }
+        
+        .gate-container-inner.show-lights .light {
+            opacity: 1;
+        }
+        
+        .light:nth-child(odd) {
+            background: #ff0000;
+            animation-delay: 0s;
+        }
+        
+        .light:nth-child(even) {
+            background: #ffde00;
+            animation-delay: 1s;
+        }
+        
+        /* 状态指示器 */
+        .status-indicator {
+            position: absolute;
+            bottom: clamp(8px, 1.5vh, 15px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: #ffde00;
+            padding: clamp(4px, 0.8vh, 8px) clamp(8px, 1.5vw, 15px);
+            border-radius: 18px;
+            font-size: clamp(0.5rem, 2.5vw, 0.9rem);
+            z-index: 10;
+            border: 1px solid #ffd700;
+            box-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .gate.open .status-indicator {
+            opacity: 1;
+        }
+        
+        /* 烟花视频容器 */
         #firework-video-container {
             position: fixed;
             top: 0;
@@ -155,195 +490,539 @@
             width: 100%;
             height: 100%;
             z-index: 1;
+            overflow: hidden;
+            opacity: 0.3;
+            visibility: visible;
+            transition: opacity 2s ease;
         }
+        
+        #firework-video-container.show {
+            opacity: 1;
+        }
+        
         #firework-video {
-            width: 100%;
-            height: 100%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100vw;
+            height: 100vh;
             object-fit: cover;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+            -webkit-object-fit: cover;
         }
         
-        /* 音量控制（手机可见） */
-        #audio-control {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: rgba(0,0,0,0.7);
-            color: #ffde00;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 999;
-            border: 2px solid #ffd700;
-        }
-        
-        /* 简化雪花（降低性能消耗） */
+        /* 雪花效果 */
         .snowflake {
             position: absolute;
-            width: 4px;
-            height: 4px;
+            width: clamp(4px, 1.2vw, 8px);
+            height: clamp(4px, 1.2vw, 8px);
             background: white;
             border-radius: 50%;
             opacity: 0.7;
             z-index: 2;
             pointer-events: none;
-            animation: snowfall 10s linear infinite;
+            animation: snowfall linear infinite;
+            will-change: transform;
         }
+        
+        /* 低调的播放提示 */
+        #play-tip {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            color: #ffde00;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 99999;
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 215, 0, 0.5);
+            pointer-events: none; /* 不阻挡点击 */
+        }
+        
+        #play-tip.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* 音量控制按钮（低调样式） */
+        #audio-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.5);
+            color: #ffde00;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            border: 1px solid #ffd700;
+            cursor: pointer;
+            box-shadow: 0 0 6px rgba(255, 215, 0, 0.3);
+            opacity: 0.8;
+        }
+        
+        /* 通用动画 */
+        @keyframes lanternSwing {
+            0%, 100% { transform: rotate(3deg); }
+            50% { transform: rotate(-3deg); }
+        }
+        
         @keyframes snowfall {
-            0% { transform: translateY(-10px) rotate(0deg); }
+            0% { transform: translateY(-100px) rotate(0deg); }
             100% { transform: translateY(100vh) rotate(360deg); }
+        }
+        
+        @keyframes numberChange {
+            0% { color: #ffde00; }
+            50% { color: #ff9900; text-shadow: 0 0 15px rgba(255, 153, 0, 0.9); }
+            100% { color: #ffde00; }
+        }
+        
+        @keyframes lightGlow {
+            0% { box-shadow: 0 0 4px currentColor; }
+            100% { box-shadow: 0 0 15px currentColor, 0 0 25px currentColor; }
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .gate-main-container.camera-fly-in {
+                transform: translateZ(600px) scale(1.4);
+            }
+            .snowflake {
+                animation-duration: calc(var(--duration, 15s) * 1.2);
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .gate-main-container.camera-fly-in {
+                transform: translateZ(500px) scale(1.3);
+            }
+            @keyframes snowfall {
+                0% { transform: translateY(-50px) rotate(0deg); }
+                100% { transform: translateY(100vh) rotate(360deg); }
+            }
+        }
+        
+        @media (orientation: landscape) and (max-height: 500px) {
+            .countdown-title {
+                font-size: clamp(1.5rem, 10vw, 3rem);
+                margin-bottom: 10px;
+            }
+            .flip-digit {
+                font-size: clamp(10vw, 12vw, 80px);
+            }
+            .gate-container-inner {
+                height: clamp(200px, 80vh, 400px);
+            }
         }
     </style>
 </head>
 <body>
-    <!-- 核心：首次交互引导层（手机必须） -->
-    <div id="init-layer">
-        <div class="init-tip">点击下方按钮开始跨年倒计时</div>
-        <button id="init-btn">开始</button>
+    <!-- 低调的播放提示 -->
+    <div id="play-tip">轻触屏幕播放音乐</div>
+    
+    <!-- 音量控制按钮 -->
+    <div id="audio-control">
+        <i class="fas fa-volume-up"></i>
     </div>
-
-    <!-- 音量控制 -->
-    <div id="audio-control">🔊</div>
     
     <!-- 倒计时容器 -->
-    <div id="countdown-container" style="display: none;">
+    <div id="countdown-container">
         <h1 class="countdown-title">跨年倒计时</h1>
+        <p class="countdown-subtitle">祥瑞入府 · 福满乾坤</p>
+        
         <div id="flipClock">
-            <div class="flip-digit" id="digit1">1</div>
-            <div class="flip-digit" id="digit2">0</div>
+            <div class="flip-digit"><div class="flip-panel" id="digit1">1</div></div>
+            <div class="flip-digit"><div class="flip-panel" id="digit2">0</div></div>
         </div>
-        <div class="real-time-clock" id="realTimeClock">2025年01月01日 00:00:00</div>
+        
+        <!-- 实时时钟 -->
+        <div class="real-time-clock" id="realTimeClock">
+            <span id="year">2024</span>年
+            <span id="month">01</span>月
+            <span id="day">01</span>日
+            <span id="hour">00</span>时
+            <span id="minute">00</span>分
+            <span id="second">00</span>秒
+        </div>
     </div>
     
     <!-- 大门容器 -->
     <div id="gate-container">
-        <div class="gate" id="gate">
-            <div class="gate-door gate-left"></div>
-            <div class="gate-door gate-right"></div>
-            <div class="fu-character">福</div>
+        <div class="gate-main-container" id="gate-main">
+            <div class="lanterns">
+                <div class="lantern lantern-left"></div>
+                <div class="lantern lantern-right"></div>
+            </div>
+            
+            <div class="gate-container-inner" id="gate-inner">
+                <!-- 横批 -->
+                <div class="spring-couplet couplet-horizontal">
+                    <div class="couplet-line">跨年快乐</div>
+                </div>
+                
+                <!-- 左对联 -->
+                <div class="spring-couplet couplet-left">
+                    <div class="couplet-line">
+                        <span class="couplet-character">福</span>
+                        <span class="couplet-character">星</span>
+                        <span class="couplet-character">高</span>
+                        <span class="couplet-character">照</span>
+                    </div>
+                    <div class="couplet-line">
+                        <span class="couplet-character">全</span>
+                        <span class="couplet-character">家</span>
+                        <span class="couplet-character">福</span>
+                    </div>
+                    <div class="couplet-line">
+                        <span class="couplet-character">春</span>
+                        <span class="couplet-character">光</span>
+                        <span class="couplet-character">耀</span>
+                        <span class="couplet-character">辉</span>
+                    </div>
+                    <div class="couplet-line">
+                        <span class="couplet-character">满</span>
+                        <span class="couplet-character">堂</span>
+                        <span class="couplet-character">春</span>
+                    </div>
+                </div>
+                
+                <!-- 右对联 -->
+                <div class="spring-couplet couplet-right">
+                    <div class="couplet-line">
+                        <span class="couplet-character">新</span>
+                        <span class="couplet-character">春</span>
+                        <span class="couplet-character">大</span>
+                        <span class="couplet-character">吉</span>
+                    </div>
+                    <div class="couplet-line">
+                        <span class="couplet-character">鸿</span>
+                        <span class="couplet-character">运</span>
+                        <span class="couplet-character">开</span>
+                    </div>
+                    <div class="couplet-line">
+                        <span class="couplet-character">佳</span>
+                        <span class="couplet-character">年</span>
+                        <span class="couplet-character">顺</span>
+                        <span class="couplet-character">景</span>
+                    </div>
+                    <div class="couplet-line">
+                        <span class="couplet-character">财</span>
+                        <span class="couplet-character">源</span>
+                        <span class="couplet-character">来</span>
+                    </div>
+                </div>
+                
+                <!-- 节日彩灯 -->
+                <div class="festival-lights">
+                    <div class="light"></div>
+                    <div class="light"></div>
+                    <div class="light"></div>
+                    <div class="light"></div>
+                    <div class="light"></div>
+                    <div class="light"></div>
+                    <div class="light"></div>
+                    <div class="light"></div>
+                    <div class="light"></div>
+                    <div class="light"></div>
+                </div>
+                
+                <div class="gate" id="gate">
+                    <!-- 左侧门扇 -->
+                    <div class="gate-door gate-left">
+                        <div class="door-pattern"></div>
+                        
+                        <!-- 门钉 -->
+                        <div class="door-nail" style="top: 10%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 10%; right: 20%;"></div>
+                        <div class="door-nail" style="top: 30%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 30%; right: 20%;"></div>
+                        <div class="door-nail" style="top: 50%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 50%; right: 20%;"></div>
+                        <div class="door-nail" style="top: 70%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 70%; right: 20%;"></div>
+                        <div class="door-nail" style="top: 90%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 90%; right: 20%;"></div>
+                        
+                        <!-- 福字 -->
+                        <div class="fu-character" style="top: 30%; left: 50%; transform: translateX(-50%);">
+                            <span>福</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧门扇 -->
+                    <div class="gate-door gate-right">
+                        <div class="door-pattern"></div>
+                        
+                        <!-- 门钉 -->
+                        <div class="door-nail" style="top: 10%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 10%; right: 20%;"></div>
+                        <div class="door-nail" style="top: 30%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 30%; right: 20%;"></div>
+                        <div class="door-nail" style="top: 50%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 50%; right: 20%;"></div>
+                        <div class="door-nail" style="top: 70%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 70%; right: 20%;"></div>
+                        <div class="door-nail" style="top: 90%; left: 20%;"></div>
+                        <div class="door-nail" style="top: 90%; right: 20%;"></div>
+                    </div>
+                </div>
+                
+                <!-- 状态指示器 -->
+                <div class="status-indicator" id="statusIndicator">大门即将开启 · 新春快乐！</div>
+            </div>
         </div>
     </div>
     
-    <!-- 烟花视频（手机兼容属性拉满） -->
+    <!-- 烟花视频容器 -->
     <div id="firework-video-container">
-        <video id="firework-video" muted loop playsinline autoplay webkit-playsinline x5-playsinline>
+        <video id="firework-video" muted loop playsinline>
             <source src="./video01.mp4" type="video/mp4">
+            您的浏览器不支持HTML5视频播放
         </video>
         <div id="snow-container"></div>
     </div>
 
-    <!-- 背景音乐 -->
+    <!-- 背景音乐播放器 -->
     <audio id="background-music" loop preload="auto">
         <source src="./audio01.mp3" type="audio/mpeg">
+        您的浏览器不支持音频播放
     </audio>
 
     <script>
-        // 核心变量
+        // 全局变量
         let isInitiated = false;
         let isMusicPlaying = false;
-        const initLayer = document.getElementById('init-layer');
-        const initBtn = document.getElementById('init-btn');
-        const countdownContainer = document.getElementById('countdown-container');
+        let autoplayAllowed = false; // 标记是否允许自动播放
         const fireworkVideo = document.getElementById('firework-video');
         const backgroundMusic = document.getElementById('background-music');
+        const playTip = document.getElementById('play-tip');
         const audioControl = document.getElementById('audio-control');
         
-        // 1. 首次点击初始化（解决手机自动播放限制）
-        initBtn.addEventListener('click', function() {
+        // 1. 实时时钟
+        function updateRealTimeClock() {
+            const now = new Date();
+            document.getElementById('year').textContent = now.getFullYear();
+            document.getElementById('month').textContent = String(now.getMonth() + 1).padStart(2, '0');
+            document.getElementById('day').textContent = String(now.getDate()).padStart(2, '0');
+            document.getElementById('hour').textContent = String(now.getHours()).padStart(2, '0');
+            document.getElementById('minute').textContent = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('second').textContent = String(now.getSeconds()).padStart(2, '0');
+        }
+        setInterval(updateRealTimeClock, 1000);
+        updateRealTimeClock();
+        
+        // 2. 提前检测自动播放权限（关键优化）
+        async function checkAutoplayPermission() {
+            try {
+                // 尝试无交互播放静音音频，检测浏览器策略
+                const testAudio = new Audio();
+                testAudio.muted = true;
+                await testAudio.play();
+                autoplayAllowed = true;
+                testAudio.pause();
+                console.log('浏览器允许自动播放音频');
+            } catch (e) {
+                autoplayAllowed = false;
+                console.log('浏览器需要用户交互才能播放音频:', e);
+            }
+        }
+        
+        // 3. 同步播放视频和音乐（核心修改：视频显示时强制同步）
+        function playMediaSync() {
             if (isInitiated) return;
             isInitiated = true;
             
-            // 隐藏引导层，显示倒计时
-            initLayer.style.display = 'none';
-            countdownContainer.style.display = 'flex';
-            
-            // 强制播放视频（手机端必做）
+            // 1. 先播放视频（无限制）
             fireworkVideo.load();
             fireworkVideo.play().catch(e => {
-                alert('视频加载失败，请检查文件路径：./video01.mp4');
+                console.log('视频播放失败:', e);
             });
             
-            // 尝试播放音乐（用户交互后可播放）
+            // 2. 同步播放音乐（核心：和视频显示完全同步）
             backgroundMusic.load();
             backgroundMusic.play().then(() => {
                 isMusicPlaying = true;
-                audioControl.textContent = '🔊';
+                audioControl.innerHTML = '<i class="fas fa-volume-up"></i>';
+                playTip.classList.remove('show');
+                console.log('音乐与视频同步播放成功');
             }).catch(e => {
-                alert('音乐需要手动点击右下角喇叭播放');
+                console.log('自动播放失败，需要用户交互:', e);
+                // 仅短暂提示，不干扰体验
+                playTip.classList.add('show');
+                setTimeout(() => {
+                    playTip.classList.remove('show');
+                }, 2000);
             });
             
-            // 创建雪花（简化数量，避免卡顿）
+            // 创建雪花效果
             createSnowflakes();
-            // 启动倒计时
-            startCountdown();
-            // 更新实时时钟
-            setInterval(updateRealTimeClock, 1000);
-            updateRealTimeClock();
-        });
+        }
         
-        // 2. 音量控制（手机兜底）
-        audioControl.addEventListener('click', function() {
-            if (!isInitiated) return;
+        // 4. 音量控制切换
+        function toggleAudio() {
+            if (!isInitiated) {
+                playMediaSync(); // 未初始化则立即同步播放
+                return;
+            }
+            
             if (backgroundMusic.paused) {
                 backgroundMusic.play();
                 isMusicPlaying = true;
-                audioControl.textContent = '🔊';
+                audioControl.innerHTML = '<i class="fas fa-volume-up"></i>';
             } else {
                 backgroundMusic.pause();
                 isMusicPlaying = false;
-                audioControl.textContent = '🔇';
+                audioControl.innerHTML = '<i class="fas fa-volume-mute"></i>';
             }
-        });
-        
-        // 3. 实时时钟
-        function updateRealTimeClock() {
-            const now = new Date();
-            const timeStr = `${now.getFullYear()}年${String(now.getMonth()+1).padStart(2,0)}月${String(now.getDate()).padStart(2,0)}日 ${String(now.getHours()).padStart(2,0)}:${String(now.getMinutes()).padStart(2,0)}:${String(now.getSeconds()).padStart(2,0)}`;
-            document.getElementById('realTimeClock').textContent = timeStr;
         }
         
-        // 4. 倒计时逻辑（简化）
-        function startCountdown() {
-            let countdown = 10;
-            const digit1 = document.getElementById('digit1');
-            const digit2 = document.getElementById('digit2');
+        // 5. 开门逻辑（核心修改：视频显示和音乐播放强绑定）
+        function openGate() {
+            const gate = document.getElementById('gate');
+            const statusIndicator = document.getElementById('statusIndicator');
+            const gateMain = document.getElementById('gate-main');
+            const fireworkVideoContainer = document.getElementById('firework-video-container');
             
-            const timer = setInterval(() => {
-                if (countdown <= 0) {
-                    clearInterval(timer);
-                    // 隐藏倒计时，显示大门
-                    countdownContainer.style.opacity = 0;
-                    setTimeout(() => {
-                        countdownContainer.style.display = 'none';
-                        document.getElementById('gate-container').style.display = 'flex';
-                        // 开门动画
-                        setTimeout(() => {
-                            document.getElementById('gate').classList.add('open');
-                        }, 500);
-                    }, 1000);
-                    return;
-                }
-                // 更新数字
-                digit1.textContent = Math.floor(countdown / 10);
-                digit2.textContent = countdown % 10;
-                countdown--;
+            statusIndicator.textContent = '大门开启 · 新春快乐！';
+            gate.classList.add('open');
+            
+            setTimeout(() => {
+                gateMain.classList.add('camera-fly-in');
+                // 视频显示的瞬间，立即触发音乐播放（时序完全一致）
+                fireworkVideoContainer.classList.add('show');
+                playMediaSync(); // 同步播放视频+音乐
             }, 1000);
         }
         
-        // 5. 简化雪花（手机性能友好）
+        // 6. 倒计时功能
+        let countdown = 10;
+        const digit1 = document.getElementById('digit1');
+        const digit2 = document.getElementById('digit2');
+        let countdownInterval;
+        
+        function updateCountdown() {
+            if (countdown <= 0) {
+                document.getElementById('countdown-container').style.opacity = '0';
+                document.getElementById('countdown-container').style.visibility = 'hidden';
+                document.getElementById('gate-container').style.opacity = '1';
+                document.getElementById('gate-container').style.visibility = 'visible';
+                
+                setTimeout(() => {
+                    document.getElementById('gate-inner').classList.add('show-couplets');
+                    setTimeout(() => {
+                        document.getElementById('gate-inner').classList.add('show-lights');
+                        setTimeout(openGate, 1000); // 1秒后开门
+                    }, 800);
+                }, 1000);
+                
+                clearInterval(countdownInterval);
+                return;
+            }
+            
+            const tens = Math.floor(countdown / 10);
+            const ones = countdown % 10;
+            
+            digit1.textContent = tens;
+            digit2.textContent = ones;
+            
+            digit1.classList.add('changing');
+            digit2.classList.add('changing');
+            
+            setTimeout(() => {
+                digit1.classList.remove('changing');
+                digit2.classList.remove('changing');
+            }, 500);
+            
+            countdown--;
+        }
+        
+        // 7. 雪花效果
         function createSnowflakes() {
+            const isMobile = /iPhone|iPad|iPod|Android|Mobile/.test(navigator.userAgent);
+            const snowCount = isMobile ? 60 : 120;
             const snowContainer = document.getElementById('snow-container');
-            // 手机端只创建30个雪花（原60个）
-            for (let i = 0; i < 30; i++) {
+            
+            snowContainer.innerHTML = '';
+            
+            for (let i = 0; i < snowCount; i++) {
                 const snowflake = document.createElement('div');
                 snowflake.className = 'snowflake';
+                
                 snowflake.style.left = `${Math.random() * 100}%`;
-                snowflake.style.animationDelay = `${Math.random() * 5}s`;
+                snowflake.style.top = `${Math.random() * 100}%`;
+                
+                const size = Math.random() * 5 + 2;
+                snowflake.style.width = `${size}px`;
+                snowflake.style.height = `${size}px`;
+                
+                const duration = Math.random() * 20 + 10;
+                snowflake.style.animationDuration = `${duration}s`;
+                snowflake.style.setProperty('--duration', `${duration}s`);
+                
+                snowflake.style.animationDelay = `${Math.random() * 20}s`;
+                
                 snowContainer.appendChild(snowflake);
             }
         }
+        
+        // 8. 页面初始化（提前检测自动播放）
+        window.addEventListener('load', async () => {
+            // 第一步：检测自动播放权限
+            await checkAutoplayPermission();
+            
+            // 预加载资源
+            fireworkVideo.load();
+            backgroundMusic.load();
+            
+            // 监听视频循环
+            fireworkVideo.addEventListener('ended', () => {
+                if (isInitiated) {
+                    fireworkVideo.currentTime = 0;
+                    fireworkVideo.play();
+                }
+            });
+            
+            // 监听音乐循环
+            backgroundMusic.addEventListener('ended', () => {
+                if (isInitiated) {
+                    backgroundMusic.currentTime = 0;
+                    backgroundMusic.play();
+                }
+            });
+            
+            // 监听音乐加载错误
+            backgroundMusic.addEventListener('error', (e) => {
+                console.error('音乐文件加载失败:', e);
+                alert('音乐文件加载失败！请检查：\n1. music.mp3 文件是否存在\n2. 文件路径是否正确（当前路径：./music.mp3）');
+            });
+            
+            // 音量按钮点击事件（兜底）
+            audioControl.addEventListener('click', toggleAudio);
+            audioControl.addEventListener('touchstart', toggleAudio, { passive: true });
+            
+            // 启动倒计时
+            countdownInterval = setInterval(updateCountdown, 1000);
+        });
+        
+        // 窗口大小适配
+        window.addEventListener('resize', updateRealTimeClock);
+        
+        // 视频错误处理
+        fireworkVideo.addEventListener('error', (e) => {
+            console.error('视频加载失败:', e);
+            alert('烟花视频加载失败，请检查文件路径！');
+        });
     </script>
 </body>
 </html>
